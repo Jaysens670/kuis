@@ -2,283 +2,420 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Scanner;
 
-abstract class Object3D {
-    protected final String shapeName;
+// Enum for furniture materials
+enum Bahan {
+    KAYU("Kayu"),
+    BESI("Besi"),
+    PLASTIK("Plastik"),
+    KACA("Kaca"),
+    KULIT("Kulit");
     
-    public Object3D(String shapeName) {
-        this.shapeName = shapeName;
+    private final String nama;
+    
+    Bahan(String nama) {
+        this.nama = nama;
     }
     
-    public String getShapeName() {
-        return shapeName;
-    }
-    
-    public abstract double getVolume();
-    public abstract double getSurfaceArea();
-}
-
-enum ShapeType {
-    SPHERE("SPHERE"),
-    CYLINDER("CYLINDER"),
-    CUBOID("CUBOID"),
-    CUBE("CUBE");
-    
-    private final String name;
-    
-    ShapeType(String name) {
-        this.name = name;
-    }
-    
-    public String getName() {
-        return name;
+    public String getNama() {
+        return nama;
     }
 }
 
-class Sphere extends Object3D {
-    private final double radius;
+// Interface for foldable furniture
+interface Lipatable {
+    String lipat();
+}
+
+// Abstract class for furniture
+abstract class Furnitur {
+    protected final Bahan bahanUtama;
+    protected final double berat;
     
-    public Sphere(double radius) {
-        super("SPHERE");
-        this.radius = radius;
+    public Furnitur(Bahan bahanUtama, double berat) {
+        this.bahanUtama = bahanUtama;
+        this.berat = berat;
     }
     
-    public double getRadius() {
-        return radius;
+    public Bahan getBahanUtama() {
+        return bahanUtama;
+    }
+    
+    public double getBerat() {
+        return berat;
+    }
+    
+    public abstract String getNamaProduk();
+}
+
+// Chair class
+class Kursi extends Furnitur {
+    private final boolean adaSandaran;
+    
+    public Kursi(Bahan bahanUtama, double berat, boolean adaSandaran) {
+        super(bahanUtama, berat);
+        this.adaSandaran = adaSandaran;
+    }
+    
+    public boolean isAdaSandaran() {
+        return adaSandaran;
     }
     
     @Override
-    public double getVolume() {
-        return (4.0 / 3.0) * Math.PI * radius * radius * radius;
-    }
-    
-    @Override
-    public double getSurfaceArea() {
-        return 4 * Math.PI * radius * radius;
+    public String getNamaProduk() {
+        String jenis = adaSandaran ? "biasa" : "tanpa sandaran";
+        return String.format("Kursi %s %s Berat %.1fkg", jenis, bahanUtama.getNama(), berat);
     }
 }
 
-class Cylinder extends Object3D {
-    private final double radius;
-    private final double height;
+// Table class
+class Meja extends Furnitur {
+    private final int jumlahLaci;
     
-    public Cylinder(double radius, double height) {
-        super("CYLINDER");
-        this.radius = radius;
-        this.height = height;
+    public Meja(Bahan bahanUtama, double berat, int jumlahLaci) {
+        super(bahanUtama, berat);
+        this.jumlahLaci = jumlahLaci;
     }
     
-    public double getRadius() {
-        return radius;
-    }
-    
-    public double getHeight() {
-        return height;
+    public int getJumlahLaci() {
+        return jumlahLaci;
     }
     
     @Override
-    public double getVolume() {
-        return Math.PI * radius * radius * height;
-    }
-    
-    @Override
-    public double getSurfaceArea() {
-        return 2 * Math.PI * radius * (radius + height);
+    public String getNamaProduk() {
+        return String.format("Meja biasa %s Berat %.1fkg", bahanUtama.getNama(), berat);
     }
 }
 
-class Cuboid extends Object3D {
-    private final double width;
-    private final double height;
-    private final double length;
+// Folding table class implementing Lipatable interface
+class MejaLipat extends Furnitur implements Lipatable {
     
-    public Cuboid(double width, double height, double length) {
-        super("CUBOID");
-        this.width = width;
-        this.height = height;
-        this.length = length;
-    }
-    
-    public double getWidth() {
-        return width;
-    }
-    
-    public double getHeight() {
-        return height;
-    }
-    
-    public double getLength() {
-        return length;
+    public MejaLipat(Bahan bahanUtama, double berat) {
+        super(bahanUtama, berat);
     }
     
     @Override
-    public double getVolume() {
-        return width * height * length;
+    public String getNamaProduk() {
+        return String.format("Meja lipat %s Berat %.1fkg", bahanUtama.getNama(), berat);
     }
     
     @Override
-    public double getSurfaceArea() {
-        return 2 * (width * height + width * length + height * length);
+    public String lipat() {
+        return "Meja lipat dapat dilipat untuk menghemat ruang";
     }
 }
 
-class Cube extends Object3D {
-    private final double side;
+// Sofa class
+class Sofa extends Furnitur {
+    private final int jumlahDudukan;
     
-    public Cube(double side) {
-        super("CUBE");
-        this.side = side;
+    public Sofa(Bahan bahanUtama, double berat, int jumlahDudukan) {
+        super(bahanUtama, berat);
+        this.jumlahDudukan = jumlahDudukan;
     }
     
-    public double getSide() {
-        return side;
-    }
-    
-    @Override
-    public double getVolume() {
-        return side * side * side;
+    public int getJumlahDudukan() {
+        return jumlahDudukan;
     }
     
     @Override
-    public double getSurfaceArea() {
-        return 6 * side * side;
+    public String getNamaProduk() {
+        return String.format("Sofa %s Berat %.1fkg", bahanUtama.getNama(), berat);
     }
 }
 
-class ShapeUtils {
-    private static final Scanner scanner = new Scanner(System.in);
+// Factory class with method overloading
+class FurnitureFactory {
     
-    public static Sphere createSphere() {
-        System.out.print("Enter radius: ");
-        double radius = scanner.nextDouble();
-        return new Sphere(radius);
+    // Overloaded methods for creating different furniture types
+    public static Kursi createKursi(Bahan bahan, double berat, boolean adaSandaran) {
+        return new Kursi(bahan, berat, adaSandaran);
     }
     
-    public static Cylinder createCylinder() {
-        System.out.print("Enter radius: ");
-        double radius = scanner.nextDouble();
-        System.out.print("Enter height: ");
-        double height = scanner.nextDouble();
-        return new Cylinder(radius, height);
+    public static Meja createMeja(Bahan bahan, double berat, int jumlahLaci) {
+        return new Meja(bahan, berat, jumlahLaci);
     }
     
-    public static Cuboid createCuboid() {
-        System.out.print("Enter width: ");
-        double width = scanner.nextDouble();
-        System.out.print("Enter height: ");
-        double height = scanner.nextDouble();
-        System.out.print("Enter length: ");
-        double length = scanner.nextDouble();
-        return new Cuboid(width, height, length);
+    public static MejaLipat createMejaLipat(Bahan bahan, double berat) {
+        return new MejaLipat(bahan, berat);
     }
     
-    public static Cube createCube() {
-        System.out.print("Enter side: ");
-        double side = scanner.nextDouble();
-        return new Cube(side);
+    public static Sofa createSofa(Bahan bahan, double berat, int jumlahDudukan) {
+        return new Sofa(bahan, berat, jumlahDudukan);
     }
     
-    public static Sphere createSphere(double radius) {
-        return new Sphere(radius);
+    // Overloaded methods with default parameters
+    public static Kursi createKursi(Bahan bahan, double berat) {
+        return new Kursi(bahan, berat, true); // default with backrest
     }
     
-    public static Cylinder createCylinder(double radius, double height) {
-        return new Cylinder(radius, height);
+    public static Meja createMeja(Bahan bahan, double berat) {
+        return new Meja(bahan, berat, 0); // default without drawers
     }
     
-    public static Cuboid createCuboid(double width, double height, double length) {
-        return new Cuboid(width, height, length);
+    public static Sofa createSofa(Bahan bahan, double berat) {
+        return new Sofa(bahan, berat, 3); // default 3 seats
+    }
+}
+
+// Model class for managing furniture list
+class FurnitureModel {
+    private final List<Furnitur> furnitureList;
+    
+    public FurnitureModel() {
+        this.furnitureList = new ArrayList<>();
     }
     
-    public static Cube createCube(double side) {
-        return new Cube(side);
+    public void addFurniture(Furnitur furnitur) {
+        furnitureList.add(furnitur);
     }
     
-    public static void printAllShapes(List<Object3D> shapes) {
-        if (shapes.isEmpty()) {
-            System.out.println("No shapes available.");
+    public List<Furnitur> getAllFurniture() {
+        return new ArrayList<>(furnitureList);
+    }
+    
+    public int getFurnitureCount() {
+        return furnitureList.size();
+    }
+}
+
+class CLIUtil {
+    private static Scanner scanner;
+
+    static {
+        scanner = new Scanner(System.in);
+    }
+
+    public static int getInt() {
+        return scanner.nextInt();
+    }
+
+    public static double getDouble() {
+        return scanner.nextDouble();
+    }
+
+    public static boolean getBoolean() {
+        String input = scanner.next().toLowerCase();
+        return input.equals("y") || input.equals("yes") || input.equals("ya");
+    }
+}
+
+class FurniturView {
+    private final FurnitureController controller;
+    
+    public FurniturView(FurnitureController controller) {
+        this.controller = controller;
+    }
+
+    public void render() {
+        int menu = this.getMenuInput();
+        while (menu != 0) {
+            this.handleMenu(menu);
+            menu = this.getMenuInput();
+        }
+        System.out.println("Keluar dari program...");
+    }
+
+    private int getMenuInput() {
+        System.out.println("Menu:");
+        System.out.println("1. Tambah furnitur");
+        System.out.println("2. Tampilkan semua");
+        System.out.println("0. Keluar");
+        System.out.print("Pilihanmu: ");
+        return CLIUtil.getInt();
+    }
+
+    private int getMenuFurnitur() {
+        System.out.println("Menu:");
+        System.out.println("1. Meja");
+        System.out.println("2. Kursi");
+        System.out.println("3. Meja lipat");
+        System.out.println("4. Sofa");
+        System.out.println("0. Keluar");
+        System.out.print("Pilihanmu: ");
+        return CLIUtil.getInt();
+    }
+    
+    private void handleMenu(int menu) {
+        switch (menu) {
+            case 1:
+                this.handleAddFurnitur();
+                break;
+            case 2:
+                this.displayAllFurniture();
+                break;
+            default:
+                System.out.println("Pilihan tidak valid. Silakan coba lagi.");
+        }
+    }
+    
+    private void handleAddFurnitur() {
+        int pilihan = this.getMenuFurnitur();
+        while (pilihan != 0) {
+            this.handleFurniturChoice(pilihan);
+            pilihan = this.getMenuFurnitur();
+        }
+    }
+    
+    private void handleFurniturChoice(int choice) {
+        switch (choice) {
+            case 1:
+                this.addMeja();
+                break;
+            case 2:
+                this.addKursi();
+                break;
+            case 3:
+                this.addMejaLipat();
+                break;
+            case 4:
+                this.addSofa();
+                break;
+            default:
+                System.out.println("Pilihan tidak valid.");
+        }
+    }
+    
+    private void addMeja() {
+        System.out.println("\nPilih bahan:");
+        System.out.println("1. Kayu");
+        System.out.println("2. Besi");
+        System.out.println("3. Plastik");
+        System.out.println("4. Kaca");
+        System.out.println("5. Kulit");
+        System.out.print("Pilihan: ");
+        int bahanChoice = CLIUtil.getInt();
+        Bahan bahan = this.getBahanFromChoice(bahanChoice);
+        
+        System.out.print("Masukkan berat (kg): ");
+        double berat = CLIUtil.getDouble();
+        
+        System.out.print("Masukkan jumlah laci: ");
+        int jumlahLaci = CLIUtil.getInt();
+        
+        Meja meja = FurnitureFactory.createMeja(bahan, berat, jumlahLaci);
+        controller.addFurniture(meja);
+        System.out.println("Meja berhasil ditambahkan!");
+    }
+    
+    private void addKursi() {
+        System.out.println("\nPilih bahan:");
+        System.out.println("1. Kayu");
+        System.out.println("2. Besi");
+        System.out.println("3. Plastik");
+        System.out.println("4. Kaca");
+        System.out.println("5. Kulit");
+        System.out.print("Pilihan: ");
+        int bahanChoice = CLIUtil.getInt();
+        Bahan bahan = this.getBahanFromChoice(bahanChoice);
+        
+        System.out.print("Masukkan berat (kg): ");
+        double berat = CLIUtil.getDouble();
+        
+        System.out.print("Apakah kursi memiliki sandaran? (y/n): ");
+        boolean adaSandaran = CLIUtil.getBoolean();
+        
+        Kursi kursi = FurnitureFactory.createKursi(bahan, berat, adaSandaran);
+        controller.addFurniture(kursi);
+        System.out.println("Kursi berhasil ditambahkan!");
+    }
+    
+    private void addMejaLipat() {
+        System.out.println("\nPilih bahan:");
+        System.out.println("1. Kayu");
+        System.out.println("2. Besi");
+        System.out.println("3. Plastik");
+        System.out.println("4. Kaca");
+        System.out.println("5. Kulit");
+        System.out.print("Pilihan: ");
+        int bahanChoice = CLIUtil.getInt();
+        Bahan bahan = this.getBahanFromChoice(bahanChoice);
+        
+        System.out.print("Masukkan berat (kg): ");
+        double berat = CLIUtil.getDouble();
+        
+        MejaLipat mejaLipat = FurnitureFactory.createMejaLipat(bahan, berat);
+        controller.addFurniture(mejaLipat);
+        System.out.println("Meja lipat berhasil ditambahkan!");
+        System.out.println(mejaLipat.lipat()); // Demonstrate interface usage
+    }
+    
+    private void addSofa() {
+        System.out.println("\nPilih bahan:");
+        System.out.println("1. Kayu");
+        System.out.println("2. Besi");
+        System.out.println("3. Plastik");
+        System.out.println("4. Kaca");
+        System.out.println("5. Kulit");
+        System.out.print("Pilihan: ");
+        int bahanChoice = CLIUtil.getInt();
+        Bahan bahan = this.getBahanFromChoice(bahanChoice);
+        
+        System.out.print("Masukkan berat (kg): ");
+        double berat = CLIUtil.getDouble();
+        
+        System.out.print("Masukkan jumlah dudukan: ");
+        int jumlahDudukan = CLIUtil.getInt();
+        
+        Sofa sofa = FurnitureFactory.createSofa(bahan, berat, jumlahDudukan);
+        controller.addFurniture(sofa);
+        System.out.println("Sofa berhasil ditambahkan!");
+    }
+    
+    private void displayAllFurniture() {
+        List<Furnitur> furnitureList = controller.getAllFurniture();
+        if (furnitureList.isEmpty()) {
+            System.out.println("Belum ada furnitur yang ditambahkan.");
             return;
         }
         
-        for (Object3D shape : shapes) {
-            System.out.printf("Name: %s, Volume: %.0f, Surface Area: %.0f%n",
-                shape.getShapeName(),
-                (double) Math.round(shape.getVolume()),
-                (double) Math.round(shape.getSurfaceArea()));
+        for (int i = 0; i < furnitureList.size(); i++) {
+            System.out.printf("%d. %s%n", i + 1, furnitureList.get(i).getNamaProduk());
         }
     }
     
-    public static void addShapeToList(List<Object3D> shapes, Object3D shape) {
-        shapes.add(shape);
-        System.out.println("Shape added successfully!");
+    private Bahan getBahanFromChoice(int choice) {
+        switch (choice) {
+            case 1: return Bahan.KAYU;
+            case 2: return Bahan.BESI;
+            case 3: return Bahan.PLASTIK;
+            case 4: return Bahan.KACA;
+            case 5: return Bahan.KULIT;
+            default: return Bahan.KAYU;
+        }
+    }
+}
+
+// Controller class for handling business logic
+class FurnitureController {
+    private final FurnitureModel model;
+    
+    public FurnitureController(FurnitureModel model) {
+        this.model = model;
     }
     
-    public static void displayMainMenu() {
-        System.out.println("\n=== 3D Shape Manager ===");
-        System.out.println("1. tambah bentuk");
-        System.out.println("2. print semua bentuk");
-        System.out.println("0. Exit");
-        System.out.print("Choose option: ");
+    public void addFurniture(Furnitur furnitur) {
+        model.addFurniture(furnitur);
     }
     
-    public static void displayShapeMenu() {
-        System.out.println("\n=== Add New 3D Object ===");
-        System.out.println("1. Sphere");
-        System.out.println("2. Cylinder");
-        System.out.println("3. Cuboid");
-        System.out.println("4. Cube");
-        System.out.print("Choose shape type: ");
+    public List<Furnitur> getAllFurniture() {
+        return model.getAllFurniture();
+    }
+    
+    public int getFurnitureCount() {
+        return model.getFurnitureCount();
     }
 }
 
 public class App {
 
     public static void main(String[] args) {
-        List<Object3D> shapes = new ArrayList<>();
-        Scanner scanner = new Scanner(System.in);
-        int choice;
+        // Initialize MVC components
+        FurnitureModel model = new FurnitureModel();
+        FurnitureController controller = new FurnitureController(model);
+        FurniturView view = new FurniturView(controller);
         
-        do {
-            ShapeUtils.displayMainMenu();
-            choice = scanner.nextInt();
-            
-            switch (choice) {
-                case 1:
-                    ShapeUtils.displayShapeMenu();
-                    int shapeChoice = scanner.nextInt();
-                    Object3D newShape = null;
-                    
-                    switch (shapeChoice) {
-                        case 1:
-                            newShape = ShapeUtils.createSphere();
-                            break;
-                        case 2:
-                            newShape = ShapeUtils.createCylinder();
-                            break;
-                        case 3:
-                            newShape = ShapeUtils.createCuboid();
-                            break;
-                        case 4:
-                            newShape = ShapeUtils.createCube();
-                            break;
-                        default:
-                            System.out.println("Invalid shape type.");
-                    }
-                    
-                    if (newShape != null) {
-                        ShapeUtils.addShapeToList(shapes, newShape);
-                    }
-                    break;
-                case 2:
-                    ShapeUtils.printAllShapes(shapes);
-                    break;
-                case 0:
-                    System.out.println("Exiting...");
-                    break;
-                default:
-                    System.out.println("Invalid option. Please try again.");
-            }
-        } while (choice != 0);
-        
-        scanner.close();
+        // Run the application
+        view.render();
     }
+}
 }
